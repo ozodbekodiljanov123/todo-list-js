@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>할 일 목록 (ToDo List)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app__header">
+      <h1 class="app__title">나의 할 일 목록</h1>
+      <p class="app__subtitle">오늘 해야 할 일을 적어보세요 ✏️</p>
+    </header>
+
+    <!-- 할 일 입력 영역 -->
+    <section class="input-area">
+      <input
+        type="text"
+        id="todoInput"
+        class="input-area__field"
+        placeholder="할 일을 입력하세요..."
+        autocomplete="off"
+      />
+      <button id="addBtn" class="input-area__btn">추가</button>
+    </section>
+
+    <!-- 남은 할 일 개수 -->
+    <p class="counter" id="counter">할 일 0개</p>
+
+    <!-- 할 일이 출력되는 영역 (DOM 렌더링) -->
+    <ul class="todo-list" id="todoList"></ul>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
