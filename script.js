@@ -13,6 +13,13 @@ const counter = document.querySelector("#counter");     // 개수 표시
 let todos = [];        // 각 할 일: { id, text, completed }
 let editingId = null;  // 지금 수정 중인 할 일의 id (없으면 null)
 
+// ===== HTML 이스케이프 (XSS 방지) =====
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
 // ===== 3. localStorage 에서 불러오기 (JSON.parse) =====
 function loadTodos() {
   const saved = localStorage.getItem("todos");
@@ -40,7 +47,7 @@ function render() {
       // (1) 수정 중일 때 -> 입력창 + 저장 버튼
       html += `
         <li class="todo-item" data-id="${todo.id}">
-          <input type="text" class="todo-item__edit" id="edit-${todo.id}" value="${todo.text}" />
+          <input type="text" class="todo-item__edit" id="edit-${todo.id}" value="${escapeHtml(todo.text)}" />
           <div class="todo-item__btns">
             <button class="icon-btn btn-done" onclick="saveEdit(${todo.id})">💾</button>
             <button class="icon-btn btn-delete" onclick="cancelEdit()">✖️</button>
@@ -51,7 +58,7 @@ function render() {
       // (2) 평소 상태 -> 텍스트 + 완료/수정/삭제 버튼
       html += `
         <li class="todo-item ${todo.completed ? "completed" : ""}" data-id="${todo.id}">
-          <span class="todo-item__text">${todo.text}</span>
+          <span class="todo-item__text">${escapeHtml(todo.text)}</span>
           <div class="todo-item__btns">
             <button class="icon-btn btn-done"   onclick="toggleDone(${todo.id})">✓</button>
             <button class="icon-btn btn-edit"   onclick="startEdit(${todo.id})">✏️</button>
