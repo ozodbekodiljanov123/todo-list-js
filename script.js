@@ -9,6 +9,17 @@ const addBtn = document.querySelector("#addBtn");       // 추가 버튼
 const todoList = document.querySelector("#todoList");   // 목록 출력 영역
 const counter = document.querySelector("#counter");     // 개수 표시
 
+if (!todoInput || !addBtn || !todoList || !counter) {
+  throw new Error("필수 DOM 요소를 찾을 수 없습니다. HTML 구조를 확인하세요.");
+}
+
+// ===== HTML 이스케이프 (XSS 방지) =====
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 // ===== 2. 데이터 저장소 =====
 let todos = [];        // 각 할 일: { id, text, completed }
 let editingId = null;  // 지금 수정 중인 할 일의 id (없으면 null)
@@ -17,13 +28,29 @@ let editingId = null;  // 지금 수정 중인 할 일의 id (없으면 null)
 function loadTodos() {
   const saved = localStorage.getItem("todos");
   if (saved) {
-    todos = JSON.parse(saved); // 문자열 -> 배열로 변환
+    try {
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) {
+        console.error("localStorage의 todos 데이터가 배열이 아닙니다. 초기화합니다.");
+        todos = [];
+        return;
+      }
+      todos = parsed;
+    } catch (e) {
+      console.error("localStorage 데이터 파싱 실패:", e);
+      todos = [];
+    }
   }
 }
 
 // ===== 4. localStorage 에 저장하기 (JSON.stringify) =====
 function saveTodos() {
-  localStorage.setItem("todos", JSON.stringify(todos)); // 배열 -> 문자열로 저장
+  try {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  } catch (e) {
+    console.error("localStorage 저장 실패:", e);
+    alert("저장 공간이 부족합니다. 일부 할 일을 삭제해 주세요.");
+  }
 }
 
 // ===== 5. 화면에 그리기 (DOM 렌더링 / innerHTML) =====
@@ -40,7 +67,7 @@ function render() {
       // (1) 수정 중일 때 -> 입력창 + 저장 버튼
       html += `
         <li class="todo-item" data-id="${todo.id}">
-          <input type="text" class="todo-item__edit" id="edit-${todo.id}" value="${todo.text}" />
+          <input type="text" class="todo-item__edit" id="edit-${todo.id}" value="${escapeHtml(todo.text)}" />
           <div class="todo-item__btns">
             <button class="icon-btn btn-done" onclick="saveEdit(${todo.id})">💾</button>
             <button class="icon-btn btn-delete" onclick="cancelEdit()">✖️</button>
@@ -51,7 +78,7 @@ function render() {
       // (2) 평소 상태 -> 텍스트 + 완료/수정/삭제 버튼
       html += `
         <li class="todo-item ${todo.completed ? "completed" : ""}" data-id="${todo.id}">
-          <span class="todo-item__text">${todo.text}</span>
+          <span class="todo-item__text">${escapeHtml(todo.text)}</span>
           <div class="todo-item__btns">
             <button class="icon-btn btn-done"   onclick="toggleDone(${todo.id})">✓</button>
             <button class="icon-btn btn-edit"   onclick="startEdit(${todo.id})">✏️</button>
@@ -96,6 +123,10 @@ function addTodo() {
 
 // ===== 7. 완료 상태 바꾸기 (classList 효과) =====
 function toggleDone(id) {
+  if (!todos.some(function (todo) { return todo.id === id; })) {
+    console.error("toggleDone: 존재하지 않는 id:", id);
+    return;
+  }
   todos = todos.map(function (todo) {
     if (todo.id === id) todo.completed = !todo.completed;
     return todo;
@@ -106,6 +137,10 @@ function toggleDone(id) {
 
 // ===== 8. 수정 시작하기 (입력창으로 변신) =====
 function startEdit(id) {
+  if (!todos.some(function (todo) { return todo.id === id; })) {
+    console.error("startEdit: 존재하지 않는 id:", id);
+    return;
+  }
   editingId = id;
   render();
 }
@@ -113,9 +148,21 @@ function startEdit(id) {
 // ===== 9. 수정 내용 저장하기 =====
 function saveEdit(id) {
   const editField = document.querySelector(`#edit-${id}`);
+  if (!editField) {
+    console.error("saveEdit: 수정 입력창을 찾을 수 없습니다. id:", id);
+    editingId = null;
+    render();
+    return;
+  }
   const newText = editField.value.trim();
   if (newText === "") {
     alert("내용을 입력해 주세요!");
+    return;
+  }
+  if (!todos.some(function (todo) { return todo.id === id; })) {
+    console.error("saveEdit: 존재하지 않는 id:", id);
+    editingId = null;
+    render();
     return;
   }
   todos = todos.map(function (todo) {
@@ -135,7 +182,11 @@ function cancelEdit() {
 
 // ===== 11. 할 일 삭제하기 =====
 function deleteTodo(id) {
-  todos = todos.filter((todo) => todo.id !== id); // 해당 id 빼고 다시 만들기
+  if (!todos.some(function (todo) { return todo.id === id; })) {
+    console.error("deleteTodo: 존재하지 않는 id:", id);
+    return;
+  }
+  todos = todos.filter((todo) => todo.id !== id);
   saveTodos();
   render();
 }
